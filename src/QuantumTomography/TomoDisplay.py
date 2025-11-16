@@ -8,6 +8,7 @@ from mpl_toolkits.mplot3d import Axes3D
 from .TomoDisplayHelpers import *
 from .TomoFunctions import removeGlobalPhase
 from matplotlib.colors import LinearSegmentedColormap
+import seaborn as sns
 import warnings
 
 """
@@ -39,7 +40,7 @@ saveRhoImages
 """
 
 
-def makeRhoImages(p, plt_given, customColor=True):
+def makeRhoImages(p, plt_given):
     # Set up
     numQubits = int(np.log2(p.shape[0]))
     xpos = np.zeros_like(p.flatten(), dtype=float)
@@ -52,26 +53,14 @@ def makeRhoImages(p, plt_given, customColor=True):
     # width of cols
     dx = 0.9 * np.ones_like(xpos)
     dy = 0.9 * np.ones_like(ypos)
-    # custom color map
-    n_bin = 100
-    if customColor:
-        from matplotlib.colors import LinearSegmentedColormap
-
-        cmap_name = "my_list"
-        colors = [
-            (1 / 255.0, 221 / 255.0, 137 / 255.0),
-            (32 / 255.0, 151 / 255.0, 138 / 255.0),
-            (53 / 255.0, 106 / 255.0, 138 / 255.0),
-            (86 / 255.0, 33 / 255.0, 139 / 255.0),
-            (131 / 255.0, 75 / 255.0, 114 / 255.0),
-            (173 / 255.0, 114 / 255.0, 90 / 255.0),
-            (253 / 255.0, 187 / 255.0, 45 / 255.0),
-        ]
-        colorMap = LinearSegmentedColormap.from_list(cmap_name, colors, N=n_bin)
-    else:
-        colorMap = plt.cm.jet
-    norm = mpl.colors.Normalize(vmin=-1, vmax=1)
-
+    
+    z_max = np.ceil(np.max(np.abs(p))*10)/10
+    z_min = -z_max
+    colorMap = sns.color_palette("Spectral_r", as_cmap=True) #vlag#plt.cm.seismic#plt.cm.PuOr#
+    norm = mpl.colors.Normalize(vmin=z_min, vmax = z_max)
+    sns.set_theme()
+    sns.set_style("white")
+    
     tickBase = ["H", "V"]
     tick = [""]
     for x in range(numQubits):
@@ -85,38 +74,41 @@ def makeRhoImages(p, plt_given, customColor=True):
 
     # Real Graph
     fig = plt_given.figure()
-    ax1 = fig.add_subplot(111, projection="3d")
+    ax1 = fig.add_subplot(121, projection="3d")
     dz = p.flatten().real.astype(float)
-    img = ax1.bar3d(xpos, ypos, zpos, dx, dy, dz, color=colorMap((dz + 1) / 2), edgecolor="black", alpha=0.8)
+    ax1.bar3d(xpos, ypos, zpos, dx, dy, dz, color = colorMap((dz-z_min) / (z_max-z_min)), alpha=0.75, edgecolor=sns.color_palette('pastel',8)[3], shade=False)
 
     ax1.axes.set_xticks(range(1, 2**numQubits + 1))
     ax1.axes.set_yticks(range(1, 2**numQubits + 1))
     ax1.axes.set_zticks(np.arange(-1, 1.1, 0.2))
     ax1.axes.set_xticklabels(xTicks)
     ax1.axes.set_yticklabels(yTicks)
-    ax1.axes.set_zlim3d(-1, 1)
-    plt_given.title("Rho Real")
+    ax1.axes.set_zlim3d(z_min, z_max)
+    plt_given.title(r"$Re(\rho)$", fontsize=18)
     fig.subplots_adjust(bottom=0.2)
     ax1 = fig.add_axes([0.2, 0.10, 0.7, 0.065])
-    cb1 = mpl.colorbar.ColorbarBase(ax1, cmap=colorMap, norm=norm, orientation="horizontal")
+    mpl.colorbar.ColorbarBase(ax1, cmap=colorMap, 
+                                    norm=norm, 
+                                    orientation="horizontal")
 
     # Imaginary graph
-    fig = plt_given.figure()
-    ax1 = fig.add_subplot(111, projection="3d")
+    ax2 = fig.add_subplot(122, projection="3d")
     dz = p.flatten().imag.astype(float)
-    ax1.bar3d(xpos, ypos, zpos, dx, dy, dz, color=colorMap((dz + 1) / 2), edgecolor="black", alpha=0.8)
+    ax2.bar3d(xpos, ypos, zpos, dx, dy, dz, color = colorMap((dz-z_min) / (z_max-z_min)), alpha=0.75, edgecolor=sns.color_palette('pastel',8)[3], shade=False)
 
-    ax1.axes.set_xticks(range(1, 2**numQubits + 1))
-    ax1.axes.set_yticks(range(1, 2**numQubits + 1))
-    ax1.axes.set_zticks(np.arange(-1, 1.1, 0.2))
-    ax1.axes.set_xticklabels(xTicks)
-    ax1.axes.set_yticklabels(yTicks)
-    ax1.axes.set_zlim3d(-1, 1)
-    plt_given.title("Rho Imaginary")
+    ax2.axes.set_xticks(range(1, 2**numQubits + 1))
+    ax2.axes.set_yticks(range(1, 2**numQubits + 1))
+    ax2.axes.set_zticks(np.arange(-1, 1.1, 0.2))
+    ax2.axes.set_xticklabels(xTicks)
+    ax2.axes.set_yticklabels(yTicks)
+    ax2.axes.set_zlim3d(z_min, z_max)
+    plt_given.title(r"$Im(\rho)$", fontsize=18)
 
     fig.subplots_adjust(bottom=0.2)
-    ax1 = fig.add_axes([0.2, 0.10, 0.7, 0.065])
-    cb1 = mpl.colorbar.ColorbarBase(ax1, cmap=colorMap, norm=norm, orientation="horizontal")
+    ax2 = fig.add_axes([0.2, 0.10, 0.7, 0.065])
+    mpl.colorbar.ColorbarBase(ax2, cmap=colorMap, 
+                              norm=norm, 
+                              orientation="horizontal")
 
 
 """
@@ -370,3 +362,5 @@ pure_state : 1darray with length = 2
 def stateToString(state):
     state = removeGlobalPhase(state)
     return floatToString(state[0]) + "|H> + " + floatToString(state[1]) + "|V>"
+
+
